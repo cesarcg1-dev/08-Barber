@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel · Navaja & Sombra</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css"></head>
+<body>
+<header class="top"><b>Navaja & Sombra</b><nav><a href="kanban.html">Tablero Kanban</a> <a href="index.html">Página de reservas</a></nav></header>
+<main class="admin">
+  <section class="card" id="login" hidden>
+    <h2>Entrar al panel</h2>
+    <label>Correo<input id="email" type="email" autocomplete="username"></label>
+    <label>Contraseña<input id="pw" type="password" autocomplete="current-password"></label>
+    <button class="go" id="enter">Entrar</button><p class="err" id="err"></p>
+  </section>
+  <section class="card" id="panel" hidden>
+    <div class="row"><h2>Citas de los próximos 7 días</h2><button class="ghost" id="out">Salir</button></div>
+    <ul class="agenda" id="list"></ul>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/admin.js"></script>
+</body></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kanban · Navaja & Sombra</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css"></head>
+<body>
+<header class="top"><b>Navaja & Sombra</b><nav><a href="admin.html">Lista de citas</a> <a href="index.html">Página de reservas</a></nav></header>
+<div class="kb">
+  <aside class="side">
+    <h2>Barberos</h2>
+    <ul id="side"></ul>
+    <form id="add"><input id="newb" placeholder="Nombre del nuevo barbero" aria-label="Nombre del nuevo barbero"><button class="go">Agregar barbero</button></form>
+  </aside>
+  <main class="main">
+    <div class="tb"><h2 id="title"></h2><div><button class="ghost" id="prev" aria-label="Semana anterior">‹</button> <button class="ghost" id="today">Hoy</button> <button class="ghost" id="next" aria-label="Semana siguiente">›</button></div></div>
+    <p class="err" id="msg"></p>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/kanban.js"></script>
+</body></html>
