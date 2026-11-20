@@ -12,9 +12,25 @@
     <form id="add"><input id="newb" placeholder="Nombre del nuevo barbero" aria-label="Nombre del nuevo barbero"><button class="go">Agregar barbero</button></form>
   </aside>
   <main class="main">
-    <div class="tb"><h2 id="title"></h2><div><button class="ghost" id="prev" aria-label="Semana anterior">‹</button> <button class="ghost" id="today">Hoy</button> <button class="ghost" id="next" aria-label="Semana siguiente">›</button></div></div>
+    <div class="tb"><h2 id="title"></h2><div><button class="ghost" id="prev" aria-label="Semana anterior">‹</button> <button class="ghost" id="today">Hoy</button> <button class="ghost" id="next" aria-label="Semana siguiente">›</button> <button class="ghost" id="newc">Nueva cita</button> <button class="ghost" id="tog" title="Ver solo el día de hoy">Hoy</button></div></div>
     <p class="err" id="msg"></p>
     <div class="grid" id="grid"></div>
+    <div class="mod" id="newappt" hidden>
+      <div class="card">
+        <button class="ghost fcx" id="fczc" aria-label="Cerrar">✕</button>
+        <h2>Nueva cita</h2>
+        <div class="form">
+          <label>Barbero<select id="fbar"></select></label>
+          <label>Servicio<select id="fsvc"></select></label>
+          <label>Fecha<input type="date" id="fdate"></label>
+          <label>Hora<select id="fhour"></select></label>
+          <label>Nombre<input id="fname"></label>
+          <label>Teléfono<input id="fphone" type="tel"></label>
+        </div>
+        <p class="err" id="fmsg"></p>
+        <div class="btns"><button class="go" id="fcit">Citar</button><button class="ghost" id="fcxl">Cancelar</button></div>
+      </div>
+    </div>
   </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
