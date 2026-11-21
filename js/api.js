@@ -64,6 +64,15 @@
       const { error } = await sb.from('bb_appointments').update({ starts_at:starts, ends_at:ends }).eq('id', id);
       if (error) throw (error.code === '23P01' ? busy : error);
     },
+    editAppt: async b => {
+      const end = new Date(new Date(b.starts_at).getTime() + b.duration*6e4).toISOString();
+      if (!demo) return q(sb.from('bb_appointments').update({ client_name: b.name, client_phone: b.phone, barber_id: b.barber_id, service_id: b.service_id, starts_at: b.starts_at, ends_at: end }).eq('id', b.id));
+      const all = ls('bb_appts',[]), me = all.find(a => a.id===b.id);
+      if (!me) throw new Error('Cita no encontrada.');
+      if (all.some(a => a.id!==b.id && a.barber_id===b.barber_id && a.status!=='cancelled' && a.starts_at<end && a.ends_at>b.starts_at)) throw new Error('Ese horario acaba de ser reservado.');
+      me.barber_id = b.barber_id; me.service_id = b.service_id; me.starts_at = b.starts_at; me.ends_at = end; me.client_name = b.name; me.client_phone = b.phone;
+      localStorage.setItem('bb_appts', JSON.stringify(all));
+    },
     setStatus: async (id, status) => {
       if (!demo) return q(sb.from('bb_appointments').update({ status }).eq('id', id));
       localStorage.setItem('bb_appts', JSON.stringify(ls('bb_appts',[]).map(a => a.id===id ? {...a, status} : a)));

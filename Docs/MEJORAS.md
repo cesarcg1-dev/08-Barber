@@ -22,3 +22,18 @@ Lista de mejoras y cambios realizados en el app.
 - **Qué hace:** el tablero tiene un modo de "hoy": se ve solo el día de hoy; las columnas son los barberos y las filas son las horas del día; las citas de hoy se muestran en la celda del barbero correspondiente y se pueden arrastrar (cambiar de barbero/hora).
 - **Cómo se entra:** botón **Hoy**/**Semana** en la barra del tablero (`#tog`).
 - **Dónde:** `kanban.html` (botón `#tog`), `js/kanban.js` (`view`, `renderToday`), `css/styles.css` (`.grid.hoy`).
+
+## Se pueden editar las citas desde los tableros Kanban
+- **Estatus:** hecho
+- **Qué hace:** en los tableros Kanban (semana y hoy) se pueden editar las citas: arrastrar una cita (`.ap`) a otra celda la mueve — cambia la hora y/o el barbero; se conservan los minutos y la duración; si el barbero ya tiene una cita ahí, el cambio se rechaza (`api.moveAppt`; en Supabase, por la restricción `bb_no_overlap`).
+- **Dónde:** `js/kanban.js` (controladores de drag en `#grid`: `dragstart`/`dragover`/`drop`), `js/api.js` (`moveAppt`), `supabase/schema.sql` (`bb_appointments`, `bb_no_overlap`).
+
+## Editar las citas desde los tableros Kanban
+- **Estatus:** hecho
+- **Qué hace:** hacer clic en una cita (`.ap`) en los tableros (semana y hoy) abre el formulario de "Nueva cita" con los datos de la cita (barbero, servicio, fecha, hora, nombre, teléfono); se pueden editar (por ejemplo el nombre) y guardar con "Guardar" — `api.editAppt` (demo: actualiza `bb_appts` en localStorage; Supabase: actualiza `bb_appointments`).
+- **Dónde:** `kanban.html` (controlador de clics en `#grid`), `js/kanban.js` (`openEdit`; la cita en edición se excluye en `availSlots`), `js/api.js` (`editAppt`), `supabase/schema.sql` (`bb_appointments`).
+
+## Botón en la barra global: modo compacto del Kanban
+- **Estatus:** hecho
+- **Qué hace:** el botón en la barra global (`header.top`, `#compact`) alterna el modo compacto del Kanban: en la semana se muestran las citas de todos los barberos y las tarjetas solo muestran las iniciales del cliente y del barbero (una línea: hora + iniciales), para ver más citas sin saturar el tablero.
+- **Dónde:** `kanban.html` (botón `#compact`), `js/kanban.js` (`compact`, `setCompactBtn`, `render`, `renderToday`), `css/styles.css` (`.top .gb`, `.top .gb.on`, `.ap.mini`).

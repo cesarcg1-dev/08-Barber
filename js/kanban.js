@@ -3,9 +3,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const COL = ['#cf3a3a','#2b5fa3','#b98a3d','#2f8f6b','#8a4fb3','#d9733a','#3a8fa8'], DAYS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], H0 = 10, H1 = 20;
 const monday = d => { d = new Date(d); d.setHours(0,0,0,0); d.setDate(d.getDate() - (d.getDay()+6)%7); return d; };
 const hora = d => d.toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' });
+const ini = n => String(n||'').trim().slice(0,1).toUpperCase();
 let barbers = [], appts = [], sel = 'all', mon = monday(new Date()), editing = null, msg = '';
 let hidden = new Set(JSON.parse(localStorage.kbHidden || '[]'));
-let view = 'semana';
+let view = 'semana', editAppt = null, dragging = false, compact = false;
 let services = [], schedules = [], shop = null;
 const money = n => '$' + Number(n).toLocaleString('es-MX') + ' MXN';
 const dateStr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -30,7 +31,7 @@ function availSlots(barberId, date, dur) {
     const end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h2, m2);
     for (let t = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h1, m1); t.getTime() + dur*6e4 <= end; t = new Date(t.getTime() + step*6e4)) {
       const e = new Date(t.getTime() + dur*6e4);
-      if (!appts.some(a => { const s = new Date(a.starts_at), en = new Date(a.ends_at || a.starts_at); return a.barber_id === barberId && a.status !== 'cancelled' && s < e && en > t; })) out.push(t);
+      if (!appts.some(a => { const s = new Date(a.starts_at), en = new Date(a.ends_at || a.starts_at); return a.id !== editAppt?.id && a.barber_id === barberId && a.status !== 'cancelled' && s < e && en > t; })) out.push(t);
     }
   });
   return out.sort((x, y) => x - y);
@@ -47,6 +48,23 @@ function refreshHours() {
   const barber = barbers.find(b => b.id === $('#fbar').value), svc = services.find(s => s.id === $('#fsvc').value);
   const opts = barber && svc && $('#fdate').value ? availSlots(barber.id, formDate($('#fdate').value), svc.duration_min).map(t => `<option value="${t.toISOString()}">${hora(t)}</option>`) : [];
   $('#fhour').innerHTML = opts.length ? opts.join('') : (barber && svc ? '<option disabled value="">Sin horarios para esa fecha y barbero</option>' : '');
+}
+
+function openEdit(a) {
+  editAppt = a;
+  $('#fmsg').textContent = '';
+  $('#fdate').value = dateStr(new Date(a.starts_at));
+  refreshForm();
+  $('#fbar').value = a.barber_id;
+  $('#fsvc').value = a.service_id;
+  refreshHours();
+  const t = new Date(a.starts_at), opt = Array.from($('#fhour').options).find(o => o.value && new Date(o.value).getTime() === t.getTime());
+  if (opt) $('#fhour').value = opt.value;
+  $('#fname').value = a.client_name || '';
+  $('#fphone').value = a.client_phone || '';
+  $('#newappt h2').textContent = 'Editar cita';
+  $('#fcit').textContent = 'Guardar';
+  $('#newappt').hidden = false;
 }
 
 function rowHTML(b) {
@@ -73,7 +91,7 @@ function renderToday() {
       const cards = appts.filter(a => {
         const st = new Date(a.starts_at);
         return a.barber_id === b.id && a.status !== 'cancelled' && st.getHours() === hr && Math.round((st.setHours(0,0,0,0) - today0)/864e5) === 0;
-      }).map(a => `<div class="ap" draggable="true" data-id="${a.id}" data-d="${dOff}" data-h="${hr}" style="--c:${color(a.barber_id)}"><b>${hora(new Date(a.starts_at))} ${esc(a.client_name)}</b><small>${esc(a.bb_services?.name||'')}</small></div>`).join('');
+      }).map(a => compact ? `<div class="ap mini" draggable="true" data-id="${a.id}" data-d="${dOff}" data-h="${hr}" style="--c:${color(a.barber_id)}">${hora(new Date(a.starts_at))} ${ini(a.client_name)} ${ini(a.bb_barbers?.name)}</div>` : `<div class="ap" draggable="true" data-id="${a.id}" data-d="${dOff}" data-h="${hr}" style="--c:${color(a.barber_id)}"><b>${hora(new Date(a.starts_at))} ${esc(a.client_name)}</b><small>${esc(a.bb_services?.name||'')}</small></div>`).join('');
       h += `<div class="cell" data-d="${dOff}" data-h="${hr}">${cards}</div>`;
     });
   }
@@ -97,7 +115,7 @@ function render() {
   const cur = barbers.find(b => b.id === sel), end = new Date(mon.getTime() + 6*864e5);
   $('#title').textContent = `${sel==='all' ? 'Tablero total' : cur ? cur.name : ''} · ${mon.toLocaleDateString('es-MX',{day:'numeric',month:'short'})} – ${end.toLocaleDateString('es-MX',{day:'numeric',month:'short'})}`;
   $('#msg').textContent = msg;
-  const shown = appts.filter(a => a.status !== 'cancelled' && (sel === 'all' ? (barbers.find(b => b.id === a.barber_id)?.is_active && !hidden.has(a.barber_id)) : a.barber_id === sel));
+  const shown = appts.filter(a => a.status !== 'cancelled' && (sel === 'all' ? (compact ? !hidden.has(a.barber_id) : barbers.find(b => b.id === a.barber_id)?.is_active && !hidden.has(a.barber_id)) : a.barber_id === sel));
   const today = new Date().toDateString();
   let h = '<div class="gh"></div>' + DAYS.map((n,i) => { const d = new Date(mon.getTime() + i*864e5); return `<div class="gh ${d.toDateString()===today?'today':''}">${n} ${d.getDate()}</div>`; }).join('');
   for (let hr = H0; hr < H1; hr++) {
@@ -105,7 +123,7 @@ function render() {
     for (let i = 0; i < 7; i++) {
       const cards = shown.filter(a => { const s = new Date(a.starts_at); return Math.round((new Date(s).setHours(0,0,0,0) - mon) / 864e5) === i && s.getHours() === hr; })
         .sort((a,b) => a.starts_at.localeCompare(b.starts_at))
-        .map(a => `<div class="ap" draggable="true" data-id="${a.id}" style="--c:${color(a.barber_id)}"><b>${hora(new Date(a.starts_at))} ${esc(a.client_name)}</b><small>${esc(a.bb_services?.name||'')}${sel==='all' ? ' · ' + esc(a.bb_barbers?.name||'') : ''}</small></div>`).join('');
+        .map(a => compact ? `<div class="ap mini" draggable="true" data-id="${a.id}" style="--c:${color(a.barber_id)}">${hora(new Date(a.starts_at))} ${ini(a.client_name)} ${ini(a.bb_barbers?.name)}</div>` : `<div class="ap" draggable="true" data-id="${a.id}" style="--c:${color(a.barber_id)}"><b>${hora(new Date(a.starts_at))} ${esc(a.client_name)}</b><small>${esc(a.bb_services?.name||'')}${sel==='all' ? ' · ' + esc(a.bb_barbers?.name||'') : ''}</small></div>`).join('');
       h += `<div class="cell" data-d="${i}" data-h="${hr}">${cards}</div>`;
     }
   }
@@ -132,7 +150,9 @@ const go = d => { mon = d ? new Date(mon.getTime() + d*7*864e5) : monday(new Dat
 $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1); $('#today').onclick = () => go(0);
 
 const grid = $('#grid');
-grid.addEventListener('dragstart', e => { const c = e.target.closest('.ap'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
+grid.addEventListener('dragstart', e => { dragging = true; const c = e.target.closest('.ap'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
+grid.addEventListener('dragend', () => { dragging = false; });
+grid.addEventListener('click', e => { const c = e.target.closest('.ap'); if (!c || dragging) return; const found = appts.find(x => x.id === c.dataset.id); if (found) openEdit(found); });
 grid.addEventListener('dragover', e => { const c = e.target.closest('.cell'); if (c) { e.preventDefault(); document.querySelectorAll('.over').forEach(x => x.classList.remove('over')); c.classList.add('over'); } });
 grid.addEventListener('drop', async e => {
   const c = e.target.closest('.cell'); if (!c) return; e.preventDefault();
@@ -144,11 +164,14 @@ grid.addEventListener('drop', async e => {
 });
 api.session().then(ok => ok ? load() : location.href = 'admin.html');
 
-$('#newc').onclick = () => { $('#fmsg').textContent = ''; refreshForm(); $('#newappt').hidden = false; };
+$('#newc').onclick = () => { $('#fmsg').textContent = ''; editAppt = null; refreshForm(); $('#newappt h2').textContent = 'Nueva cita'; $('#fcit').textContent = 'Citar'; $('#newappt').hidden = false; };
 const setTog = () => { $('#tog').textContent = view === 'hoy' ? 'Semana' : 'Hoy'; $('#tog').title = view === 'hoy' ? 'Volver al tablero de la semana' : 'Ver solo el día de hoy'; };
 $('#tog').onclick = () => { view = view === 'hoy' ? 'semana' : 'hoy'; setTog(); load(); };
-$('#fcxl').onclick = () => { $('#newappt').hidden = true; };
-$('#fczc').onclick = () => { $('#newappt').hidden = true; };
+const setCompactBtn = () => { $('#compact').textContent = compact ? 'Normal' : 'Compacto'; $('#compact').title = compact ? 'Modo normal' : 'Modo compacto'; $('#compact').classList.toggle('on', compact); };
+$('#compact').onclick = () => { compact = !compact; setCompactBtn(); load(); };
+setCompactBtn();
+$('#fcxl').onclick = () => { editAppt = null; $('#newappt').hidden = true; };
+$('#fczc').onclick = () => { editAppt = null; $('#newappt').hidden = true; };
 const mc = $('#newappt .card');
 let fdx = 0, fdy = 0, mdrag = null;
 mc.addEventListener('mousedown', e => { if (e.target.closest('button, input, select, textarea')) return; mdrag = { x: e.clientX, y: e.clientY }; });
@@ -165,8 +188,14 @@ $('#fcit').onclick = async () => {
   if (!$('#fdate').value || !h) { $('#fmsg').textContent = 'Elige la fecha y una hora libre.'; return; }
   if (name.length < 2) { $('#fmsg').textContent = 'Escribe tu nombre.'; return; }
   if (phone.length < 7) { $('#fmsg').textContent = 'Escribe un teléfono válido.'; return; }
+  const payload = { barber_id: barber.id, service_id: svc.id, starts_at: h, duration: svc.duration_min, name, phone };
   try {
-    await api.book({ barber_id: barber.id, service_id: svc.id, starts_at: h, duration: svc.duration_min, name, phone });
+    if (editAppt) {
+      await api.editAppt({ id: editAppt.id, ...payload });
+    } else {
+      await api.book(payload);
+    }
+    editAppt = null;
     $('#newappt').hidden = true;
     msg = '';
     load();
