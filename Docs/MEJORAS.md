@@ -37,3 +37,13 @@ Lista de mejoras y cambios realizados en el app.
 - **Estatus:** hecho
 - **Qué hace:** el botón en la barra global (`header.top`, `#compact`) alterna el modo compacto del Kanban: en la semana se muestran las citas de todos los barberos y las tarjetas solo muestran las iniciales del cliente y del barbero (una línea: hora + iniciales), para ver más citas sin saturar el tablero.
 - **Dónde:** `kanban.html` (botón `#compact`), `js/kanban.js` (`compact`, `setCompactBtn`, `render`, `renderToday`), `css/styles.css` (`.top .gb`, `.top .gb.on`, `.ap.mini`).
+
+## Barra global: modo oscuro, modo claro y zoom de tamaño
+- **Estatus:** hecho
+- **Qué hace:** en la barra global (`header.top` de `kanban.html`) hay un botón para seleccionar el **modo oscuro y modo claro** (memorado en `localStorage`, clave `theme`) y los botones `<<->`/`<<+` para **reducir/aumentar el tamaño** de la página por pasos (5%, rango 60%–160%) — igual que hace Ctrl+/Ctrl-; el nivel de zoom también se memoriza en `localStorage` (clave `zoom`).
+- **Dónde:** `kanban.html` (botones `#theme`, `#zout`, `#zin`), `js/kanban.js` (`dark`, `zoom`, `setThemeBtn`, `setZoom`), `css/styles.css` (`body.dark`, `body.dark .top`).
+
+## En el Kanban del día se puede cambiar de barbero
+- **Estatus:** hecho
+- **Qué hace:** en el tablero del día (`view === 'hoy'`) las columnas son barberos: arrastrar una cita a otra columna cambia el barbero de la cita (ejemplo: de Barbero A a Barbero B, misma fecha/hora).
+- **Dónde:** `js/kanban.js` (`renderToday` — `data-b` en las celdas; controlador de `#grid` `drop`), `js/api.js` (`moveAppt` — acepta el barbero objetivo).

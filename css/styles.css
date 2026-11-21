@@ -8,6 +8,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top b{font:400 22px Anton,sans-serif;letter-spacing:.02em}.top a{color:#c9d3e2}
 .top .gb{margin:0 10px;padding:4px 12px;font-weight:600;color:#fff;background:none;border:2px solid rgba(255,255,255,.45);border-radius:6px;cursor:pointer}.top .gb.on{border-color:var(--blue);background:var(--blue)}
 .ap.mini{font-size:11px;padding:2px 4px;line-height:1.2}
+body.dark{--ink:#eceff3;--paper:#101a2b;--red:#e05454;--blue:#4a7fd9;--brass:#d9a63f;--line:#2c3749;--mute:#8a97a9}
+body.dark .top{background:#3a4660;color:#eceff3}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;max-width:1200px;margin:0 auto;padding:48px clamp(16px,4vw,48px)}
 .intro{display:flex;gap:28px;align-items:flex-start;position:sticky;top:24px;align-self:start}
 .intro h1{font-size:clamp(48px,7vw,92px);line-height:.95}.intro p{color:var(--mute);max-width:30ch}

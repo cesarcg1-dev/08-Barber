@@ -54,14 +54,14 @@
       const { error } = await sb.from('bb_barbers').delete().eq('id', id);
       if (error) throw (error.code === '23503' ? nope : error);
     },
-    moveAppt: async (id, starts, ends) => {
+    moveAppt: async (id, starts, ends, barberId) => {
       const busy = new Error('Ese horario ya está ocupado por otra cita de este barbero.');
       if (demo) {
-        const all = ls('bb_appts',[]), me = all.find(a => a.id===id);
-        if (all.some(a => a.id!==id && a.barber_id===me.barber_id && a.status!=='cancelled' && a.starts_at<ends && a.ends_at>starts)) throw busy;
-        return localStorage.setItem('bb_appts', JSON.stringify(all.map(a => a.id===id ? {...a, starts_at:starts, ends_at:ends} : a)));
+        const all = ls('bb_appts',[]), me = all.find(a => a.id===id), bid = barberId || me.barber_id;
+        if (all.some(a => a.id!==id && a.barber_id===bid && a.status!=='cancelled' && a.starts_at<ends && a.ends_at>starts)) throw busy;
+        return localStorage.setItem('bb_appts', JSON.stringify(all.map(a => a.id===id ? {...a, starts_at:starts, ends_at:ends, ...(barberId ? {barber_id: barberId} : {})} : a)));
       }
-      const { error } = await sb.from('bb_appointments').update({ starts_at:starts, ends_at:ends }).eq('id', id);
+      const { error } = await sb.from('bb_appointments').update({ starts_at:starts, ends_at:ends, ...(barberId ? {barber_id: barberId} : {}) }).eq('id', id);
       if (error) throw (error.code === '23P01' ? busy : error);
     },
     editAppt: async b => {

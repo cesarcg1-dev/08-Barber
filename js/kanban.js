@@ -7,6 +7,9 @@ const ini = n => String(n||'').trim().slice(0,1).toUpperCase();
 let barbers = [], appts = [], sel = 'all', mon = monday(new Date()), editing = null, msg = '';
 let hidden = new Set(JSON.parse(localStorage.kbHidden || '[]'));
 let view = 'semana', editAppt = null, dragging = false, compact = false;
+let dark = localStorage.theme === 'dark';
+let z = Number(localStorage.zoom);
+let zoom = Number.isFinite(z) ? Math.max(60, Math.min(160, z)) : 100;
 let services = [], schedules = [], shop = null;
 const money = n => '$' + Number(n).toLocaleString('es-MX') + ' MXN';
 const dateStr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -92,7 +95,7 @@ function renderToday() {
         const st = new Date(a.starts_at);
         return a.barber_id === b.id && a.status !== 'cancelled' && st.getHours() === hr && Math.round((st.setHours(0,0,0,0) - today0)/864e5) === 0;
       }).map(a => compact ? `<div class="ap mini" draggable="true" data-id="${a.id}" data-d="${dOff}" data-h="${hr}" style="--c:${color(a.barber_id)}">${hora(new Date(a.starts_at))} ${ini(a.client_name)} ${ini(a.bb_barbers?.name)}</div>` : `<div class="ap" draggable="true" data-id="${a.id}" data-d="${dOff}" data-h="${hr}" style="--c:${color(a.barber_id)}"><b>${hora(new Date(a.starts_at))} ${esc(a.client_name)}</b><small>${esc(a.bb_services?.name||'')}</small></div>`).join('');
-      h += `<div class="cell" data-d="${dOff}" data-h="${hr}">${cards}</div>`;
+      h += `<div class="cell" data-d="${dOff}" data-h="${hr}" data-b="${b.id}">${cards}</div>`;
     });
   }
   $('#grid').innerHTML = h;
@@ -159,7 +162,7 @@ grid.addEventListener('drop', async e => {
   const a = appts.find(x => x.id === e.dataTransfer.getData('text/plain')); if (!a) return;
   const old = new Date(a.starts_at), dur = new Date(a.ends_at) - old, ns = new Date(mon.getTime() + (+c.dataset.d)*864e5);
   ns.setHours(+c.dataset.h, old.getMinutes(), 0, 0); msg = '';
-  try { await api.moveAppt(a.id, ns.toISOString(), new Date(+ns + dur).toISOString()); } catch (err) { msg = err.message; }
+  try { await api.moveAppt(a.id, ns.toISOString(), new Date(+ns + dur).toISOString(), c.dataset.b || undefined); } catch (err) { msg = err.message; }
   load();
 });
 api.session().then(ok => ok ? load() : location.href = 'admin.html');
@@ -170,6 +173,14 @@ $('#tog').onclick = () => { view = view === 'hoy' ? 'semana' : 'hoy'; setTog(); 
 const setCompactBtn = () => { $('#compact').textContent = compact ? 'Normal' : 'Compacto'; $('#compact').title = compact ? 'Modo normal' : 'Modo compacto'; $('#compact').classList.toggle('on', compact); };
 $('#compact').onclick = () => { compact = !compact; setCompactBtn(); load(); };
 setCompactBtn();
+const setThemeBtn = () => { $('#theme').textContent = dark ? 'Modo claro' : 'Modo oscuro'; $('#theme').title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'; };
+$('#theme').onclick = () => { dark = !dark; localStorage.theme = dark ? 'dark' : 'light'; document.body.classList.toggle('dark', dark); setThemeBtn(); };
+document.body.classList.toggle('dark', dark);
+setThemeBtn();
+const setZoom = t => { zoom = Math.max(60, Math.min(160, Math.round(t))); localStorage.zoom = zoom; document.body.style.zoom = zoom + '%'; $('#zin').title = `Aumentar tamaño (${zoom}%)`; $('#zout').title = `Reducir tamaño (${zoom}%)`; };
+$('#zin').onclick = () => setZoom(zoom + 5);
+$('#zout').onclick = () => setZoom(zoom - 5);
+setZoom(zoom);
 $('#fcxl').onclick = () => { editAppt = null; $('#newappt').hidden = true; };
 $('#fczc').onclick = () => { editAppt = null; $('#newappt').hidden = true; };
 const mc = $('#newappt .card');
